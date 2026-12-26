@@ -2,6 +2,9 @@
 
 `import 'package:mssql_orm/query.dart';`
 
+Import `package:mssql_orm/orm.dart` instead to run a query directly with
+`get(session)`, `first(session)` and similar; it exports the builder too.
+
 The query builder is for SQL whose **shape** depends on runtime values: a
 `WHERE` that grows with whichever filters the user filled in, a sort the user
 picked, a page whose SQL differs on SQL Server 2008. It needs no code

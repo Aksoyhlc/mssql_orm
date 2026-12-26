@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+
+* Documentation only.
+
 ## 1.0.0
 
 * Require mssql_native 1.0.0. Connections are encrypted by default and need certificate trust before the first one.

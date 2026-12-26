@@ -55,6 +55,9 @@ empty list.
 | `package:mssql_orm/query.dart` | the query builder | no |
 | `package:mssql_orm/orm.dart` | the ORM runtime | yes |
 
+`orm.dart` also exports the query builder and adds the methods that run a query
+on a session, such as `get` and `first`. Those need no generation.
+
 The builder is usable on its own against any schema, including one this
 package knows nothing about. The ORM needs the generated classes, because
 those are what carry the column names and types.
@@ -90,6 +93,9 @@ generation, no configuration file and no database at build time.
 
 The three packages are released together, so keep their versions in step.
 
+Upgrading from 0.2.0? See the
+[migration guide](https://github.com/Aksoyhlc/mssql_native/blob/main/doc/MIGRATION.md).
+
 ## Connecting
 
 Both libraries run on an `MssqlSession` from the driver — a connection, a
@@ -97,15 +103,21 @@ pool, or a transaction. The query builder takes one directly:
 
 ```dart
 import 'package:mssql_native/mssql_native.dart';
-import 'package:mssql_orm/query.dart';
+import 'package:mssql_orm/orm.dart';
 
-await MssqlRuntime.instance.initialize(tls: const MssqlTlsTrust.system());
+await MssqlRuntime.instance.initialize(
+  tls: const MssqlTlsTrust(certificateAuthorityFile: 'sql-ca.pem'),
+  // Encrypt without checking the certificate:
+  // tls: const MssqlTlsTrust.insecureNoVerification(),
+);
 
 final connection = await MssqlConnection.connect(
   host: 'sql.example.com',
   database: 'warehouse',
   username: 'app',
   password: password,
+  // No encryption, and no `tls` needed above:
+  // encryption: MssqlEncryption.off,
 );
 
 final rows = await MssqlQuery.from('dbo.Orders')
@@ -126,11 +138,11 @@ A pooled database takes a lease per statement and holds one lease for the
 whole of a `transaction` callback, which is why it keeps the pool rather than
 only the pool's session.
 
-Connections are encrypted by default, so certificate trust has to be configured
-with `MssqlRuntime.instance.initialize(tls: ...)` before the first one. In a
-Flutter application call it in `main()` before `runApp`, so no widget can
-reach an uninitialized runtime. See the driver's
-[TLS guide](https://github.com/Aksoyhlc/mssql_native/blob/main/doc/TLS.md).
+Connections are encrypted by default, and `sql-ca.pem` is the certificate the
+server is checked against. Call `initialize` once, before the first connection;
+in a Flutter application, in `main()` before `runApp`. The driver's README
+covers [the other choices](https://github.com/Aksoyhlc/mssql_native#encryption-and-certificate-trust)
+and [loading the certificate in Flutter](https://github.com/Aksoyhlc/mssql_native#certificates-in-a-flutter-application).
 
 One setting has to agree on both sides: `decimal_mode` in the generator
 configuration and `decimalMode` on `MssqlConnectionConfig`. Generated code
@@ -309,7 +321,7 @@ The builder is most useful where the shape of a query changes at runtime, such
 as a search screen whose filters are each optional.
 
 ```dart
-import 'package:mssql_orm/query.dart';
+import 'package:mssql_orm/orm.dart';
 
 final page = MssqlQuery.from('dbo.Orders', as: 'o')
     .innerJoin('dbo.Customers', as: 'c', on: Col('o.CustomerId').eqCol('c.Id'))

@@ -1,6 +1,6 @@
 name: mssql_orm
 description: Typed query builder and database-first ORM for SQL Server, on top of the mssql_native driver.
-version: 1.0.0
+version: 1.0.1
 homepage: https://github.com/Aksoyhlc/mssql_orm
 repository: https://github.com/Aksoyhlc/mssql_orm
 issue_tracker: https://github.com/Aksoyhlc/mssql_orm/issues
