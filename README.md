@@ -78,10 +78,10 @@ Dart 3.10 or newer. Three packages, of which two reach a production build:
 
 ```yaml
 dependencies:
-  mssql_native: ^1.0.0
-  mssql_orm: ^1.0.0
+  mssql_native: ^1.0.1
+  mssql_orm: ^1.0.1
 dev_dependencies:
-  mssql_orm_dev: ^1.0.0     # only if you want the generated ORM
+  mssql_orm_dev: ^1.0.1     # only if you want the generated ORM
 ```
 
 Nothing else is installed. There is no ODBC driver, no SQL Server client and
