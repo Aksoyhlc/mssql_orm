@@ -31,9 +31,8 @@ reads `tool/mssql_schema.json`. Custom `.sql` files still need a matching
 `tool/mssql_schema.queries.json` cache or `-- describe: manual`. Missing
 env passwords do not block that path.
 
-Live generation is plaintext by default and needs no TLS trust. When
-`connection.encryption` explicitly selects `require` or `strict`, configure
-process-wide trust with one of:
+Live generation is encrypted by default. Unless `connection.encrypt` is `off`
+or `request`, configure process-wide trust with one of:
 
 - `MSSQL_TLS_CA` — PEM bundle path
 - `MSSQL_TLS_SYSTEM=1` — system default trust paths

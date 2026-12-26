@@ -1,7 +1,7 @@
 // GENERATED — do not edit. Rewritten on every run.
 //
 // Source: dbo.Customers
-// Generator: mssql_orm_dev 0.1.1
+// Generator: mssql_orm_dev 1.0.0
 // API contract: 2
 // Schema fingerprint: 1f547b82eb1a24bdc6879a30df963bb6698c24f9ae1246ddd0c587fcc81cbbde
 //
@@ -231,8 +231,11 @@ class CustomerRowBase {
 ///
 /// Identity, computed, rowversion and read-only columns
 /// are absent: the server owns them. A non-null column
-/// without a default is required; a nullable or defaulted
-/// column is optional, and omitting it means SQL DEFAULT.
+/// without a default is required; a defaulted column is
+/// optional, and omitting it means SQL DEFAULT. A column
+/// that is both nullable and defaulted is a [Field], so
+/// that `Field.absent()` (use the DEFAULT) and
+/// `Field.value(null)` (write NULL) stay distinguishable.
 @immutable
 class CustomerRowBaseCreate {
   const CustomerRowBaseCreate({
@@ -443,45 +446,37 @@ abstract final class Customer {
 
   /// Which table these columns belong to.
   ///
-  /// The columns below name this rather than writing
-  /// `[dbo].[Customers]` into
-  /// themselves, so that a query that aliases the table, or
-  /// one pointed at another schema, still refers to the
-  /// source it actually has.
+  /// Shared so columns can be rebound to aliases or schemas.
   static const MssqlSourceRef source = MssqlSourceRef(
     schema: 'dbo',
     table: 'Customers',
   );
 
-  /// `dbo.Customers.Id` — int, NOT NULL, IDENTITY, read-only.
+  /// `dbo.Customers.Id` : int, NOT NULL, IDENTITY, read-only.
   static final MssqlIntColumn id = column$id(source);
 
-  /// `dbo.Customers.Code` — nvarchar, NOT NULL.
+  /// `dbo.Customers.Code` : nvarchar, NOT NULL.
   static final MssqlStringColumn code = column$code(source);
 
-  /// `dbo.Customers.Name` — nvarchar, NOT NULL.
+  /// `dbo.Customers.Name` : nvarchar, NOT NULL.
   static final MssqlStringColumn name = column$name(source);
 
-  /// `dbo.Customers.City` — nvarchar, nullable.
+  /// `dbo.Customers.City` : nvarchar, nullable.
   static final MssqlStringColumn city = column$city(source);
 
-  /// `dbo.Customers.IsActive` — bit, NOT NULL.
+  /// `dbo.Customers.IsActive` : bit, NOT NULL.
   static final MssqlBoolColumn isActive = column$isActive(source);
 
-  /// `dbo.Customers.CreatedAt` — datetime2, NOT NULL, has a default.
+  /// `dbo.Customers.CreatedAt` : datetime2, NOT NULL, has a default.
   static final MssqlDateTimeValueColumn createdAt = column$createdAt(source);
 
-  /// `dbo.Customers.UpdatedAt` — datetime2, nullable.
+  /// `dbo.Customers.UpdatedAt` : datetime2, nullable.
   static final MssqlDateTimeValueColumn updatedAt = column$updatedAt(source);
 
-  /// `dbo.Customers.DeletedAt` — datetime2, nullable.
+  /// `dbo.Customers.DeletedAt` : datetime2, nullable.
   static final MssqlDateTimeValueColumn deletedAt = column$deletedAt(source);
 
   /// The same columns bound to another source.
-  ///
-  /// What `at(schema:, table:)` needs: the concrete column
-  /// class is kept, so a rebound column offers the same
-  /// predicates as the generated one.
 
   static MssqlIntColumn column$id(MssqlSourceRef source) => MssqlIntColumn.of(
     source: source,
@@ -637,13 +632,9 @@ extension CustomerOrdersInclude on MssqlRelation<CustomerRow, OrderRow> {
 
 /// Typed SQL columns of dbo.Customers.
 ///
-/// A row this is not: there is no `id` integer here, only
-/// the column that becomes `WHERE [Id] = @p`. The query
-/// callback takes this type so `o` completes to columns.
+/// Used by query callbacks; these are expressions, not row values.
 class CustomerFields {
-  /// Columns of the generated table, or — with a
-  /// [MssqlSourceRef] — of the same table under another
-  /// schema or name, as `at(schema:, table:)` produces.
+  /// Uses the generated table or an explicitly rebound source.
   const CustomerFields([this._source]);
 
   final MssqlSourceRef? _source;
@@ -651,7 +642,7 @@ class CustomerFields {
   /// Which source these columns resolve against.
   MssqlSourceRef get source => _source ?? Customer.source;
 
-  /// `dbo.Customers.Id` — int, NOT NULL, IDENTITY, read-only.
+  /// `dbo.Customers.Id` : int, NOT NULL, IDENTITY, read-only.
   ///
   /// `whereId` ANDs an equality on this column.
   MssqlIntColumn get id {
@@ -659,7 +650,7 @@ class CustomerFields {
     return ref == null ? Customer.id : Customer.column$id(ref);
   }
 
-  /// `dbo.Customers.Code` — nvarchar, NOT NULL.
+  /// `dbo.Customers.Code` : nvarchar, NOT NULL.
   ///
   /// `whereCode` ANDs an equality on this column.
   MssqlStringColumn get code {
@@ -667,7 +658,7 @@ class CustomerFields {
     return ref == null ? Customer.code : Customer.column$code(ref);
   }
 
-  /// `dbo.Customers.Name` — nvarchar, NOT NULL.
+  /// `dbo.Customers.Name` : nvarchar, NOT NULL.
   ///
   /// `whereName` ANDs an equality on this column.
   MssqlStringColumn get name {
@@ -675,7 +666,7 @@ class CustomerFields {
     return ref == null ? Customer.name : Customer.column$name(ref);
   }
 
-  /// `dbo.Customers.City` — nvarchar, nullable.
+  /// `dbo.Customers.City` : nvarchar, nullable.
   ///
   /// `whereCity` ANDs an equality on this column.
   MssqlStringColumn get city {
@@ -683,7 +674,7 @@ class CustomerFields {
     return ref == null ? Customer.city : Customer.column$city(ref);
   }
 
-  /// `dbo.Customers.IsActive` — bit, NOT NULL.
+  /// `dbo.Customers.IsActive` : bit, NOT NULL.
   ///
   /// `whereIsActive` ANDs an equality on this column.
   MssqlBoolColumn get isActive {
@@ -691,7 +682,7 @@ class CustomerFields {
     return ref == null ? Customer.isActive : Customer.column$isActive(ref);
   }
 
-  /// `dbo.Customers.CreatedAt` — datetime2, NOT NULL, has a default.
+  /// `dbo.Customers.CreatedAt` : datetime2, NOT NULL, has a default.
   ///
   /// `whereCreatedAt` ANDs an equality on this column.
   MssqlDateTimeValueColumn get createdAt {
@@ -699,7 +690,7 @@ class CustomerFields {
     return ref == null ? Customer.createdAt : Customer.column$createdAt(ref);
   }
 
-  /// `dbo.Customers.UpdatedAt` — datetime2, nullable.
+  /// `dbo.Customers.UpdatedAt` : datetime2, nullable.
   ///
   /// `whereUpdatedAt` ANDs an equality on this column.
   MssqlDateTimeValueColumn get updatedAt {
@@ -707,7 +698,7 @@ class CustomerFields {
     return ref == null ? Customer.updatedAt : Customer.column$updatedAt(ref);
   }
 
-  /// `dbo.Customers.DeletedAt` — datetime2, nullable.
+  /// `dbo.Customers.DeletedAt` : datetime2, nullable.
   ///
   /// `whereDeletedAt` ANDs an equality on this column.
   MssqlDateTimeValueColumn get deletedAt {
@@ -717,7 +708,7 @@ class CustomerFields {
 
   /// Include handle for `orders`.
   ///
-  /// `include((o) => [o.orders])` loads this path. Typed `where`/`orderBy`/`include` hang off the generated extension on this relation type.
+  /// Loaded with `include((o) => [o.orders])`.
   MssqlRelation<CustomerRow, OrderRow> get orders => CustomerRel.orders;
 }
 
@@ -755,7 +746,7 @@ class CustomerQuery
     List<MssqlRelation<CustomerRow, Object?>> included,
   ) => CustomerQuery(context, state, included);
 
-  /// `dbo.Customers.Id` — int, NOT NULL, IDENTITY, read-only.
+  /// `dbo.Customers.Id` : int, NOT NULL, IDENTITY, read-only.
   ///
   /// ANDs `Id = @value`. The parameter is non-null
   /// even when the column is nullable: `= NULL` never matches, so
@@ -763,7 +754,7 @@ class CustomerQuery
   CustomerQuery whereId(int value) =>
       rebuild(state.where_(fields.id.eq(value)));
 
-  /// `dbo.Customers.Code` — nvarchar, NOT NULL.
+  /// `dbo.Customers.Code` : nvarchar, NOT NULL.
   ///
   /// ANDs `Code = @value`. The parameter is non-null
   /// even when the column is nullable: `= NULL` never matches, so
@@ -771,7 +762,7 @@ class CustomerQuery
   CustomerQuery whereCode(String value) =>
       rebuild(state.where_(fields.code.eq(value)));
 
-  /// `dbo.Customers.Name` — nvarchar, NOT NULL.
+  /// `dbo.Customers.Name` : nvarchar, NOT NULL.
   ///
   /// ANDs `Name = @value`. The parameter is non-null
   /// even when the column is nullable: `= NULL` never matches, so
@@ -779,7 +770,7 @@ class CustomerQuery
   CustomerQuery whereName(String value) =>
       rebuild(state.where_(fields.name.eq(value)));
 
-  /// `dbo.Customers.City` — nvarchar, nullable.
+  /// `dbo.Customers.City` : nvarchar, nullable.
   ///
   /// ANDs `City = @value`. The parameter is non-null
   /// even when the column is nullable: `= NULL` never matches, so
@@ -787,7 +778,7 @@ class CustomerQuery
   CustomerQuery whereCity(String value) =>
       rebuild(state.where_(fields.city.eq(value)));
 
-  /// `dbo.Customers.IsActive` — bit, NOT NULL.
+  /// `dbo.Customers.IsActive` : bit, NOT NULL.
   ///
   /// ANDs `IsActive = @value`. The parameter is non-null
   /// even when the column is nullable: `= NULL` never matches, so
@@ -795,7 +786,7 @@ class CustomerQuery
   CustomerQuery whereIsActive(bool value) =>
       rebuild(state.where_(fields.isActive.eq(value)));
 
-  /// `dbo.Customers.CreatedAt` — datetime2, NOT NULL, has a default.
+  /// `dbo.Customers.CreatedAt` : datetime2, NOT NULL, has a default.
   ///
   /// ANDs `CreatedAt = @value`. The parameter is non-null
   /// even when the column is nullable: `= NULL` never matches, so
@@ -803,7 +794,7 @@ class CustomerQuery
   CustomerQuery whereCreatedAt(MssqlDateTimeValue value) =>
       rebuild(state.where_(fields.createdAt.eq(value)));
 
-  /// `dbo.Customers.UpdatedAt` — datetime2, nullable.
+  /// `dbo.Customers.UpdatedAt` : datetime2, nullable.
   ///
   /// ANDs `UpdatedAt = @value`. The parameter is non-null
   /// even when the column is nullable: `= NULL` never matches, so
@@ -811,7 +802,7 @@ class CustomerQuery
   CustomerQuery whereUpdatedAt(MssqlDateTimeValue value) =>
       rebuild(state.where_(fields.updatedAt.eq(value)));
 
-  /// `dbo.Customers.DeletedAt` — datetime2, nullable.
+  /// `dbo.Customers.DeletedAt` : datetime2, nullable.
   ///
   /// ANDs `DeletedAt = @value`. The parameter is non-null
   /// even when the column is nullable: `= NULL` never matches, so

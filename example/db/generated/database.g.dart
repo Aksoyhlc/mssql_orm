@@ -1,6 +1,6 @@
 // GENERATED — do not edit. Rewritten on every run.
 //
-// Generator: mssql_orm_dev 0.1.1
+// Generator: mssql_orm_dev 1.0.0
 // API contract: 2
 
 import 'package:mssql_native/mssql_native.dart';
@@ -14,12 +14,8 @@ import 'queries.g.dart';
 
 /// The entry point for ORM access to the database.
 ///
-/// Wrap a connection with [borrow], a pool with
-/// [withPool], or open one with [open]. Each getter
-/// returns an immutable table query
-/// bound to this database's session; inside [transaction],
-/// the same getter on the callback's database uses the
-/// transaction's session.
+/// Use [borrow], [withPool], or [open] to choose session ownership.
+/// Queries created inside [transaction] use its session.
 class AppDatabase extends MssqlAppDatabase<AppDatabase> {
   AppDatabase(
     super.session, {
@@ -34,10 +30,7 @@ class AppDatabase extends MssqlAppDatabase<AppDatabase> {
 
   /// A connection the caller opened and closes.
   ///
-  /// Narrower than the [MssqlSession] the base class takes,
-  /// on purpose: this is the connection-backed constructor,
-  /// and a super parameter would widen it back to any
-  /// session — including one that cannot open a transaction.
+  /// Accepts only a connection because this path supports transactions.
   // ignore: use_super_parameters
   AppDatabase.borrow(MssqlConnection connection) : super(connection);
 

@@ -1,7 +1,7 @@
 // GENERATED — do not edit. Rewritten on every run.
 //
 // Source: dbo.Products
-// Generator: mssql_orm_dev 0.1.1
+// Generator: mssql_orm_dev 1.0.0
 // API contract: 2
 // Schema fingerprint: 105153bdbfabcfd2e0f045821c8c56ad35dc6d1ef5d54592bd14cf66cfc8f357
 //
@@ -70,11 +70,8 @@ class ProductRowBase {
   bool isTruncated(String relation) =>
       _truncatedRelations.containsKey(relation);
 
-  /// Throws when the relation was not loaded, so that a
-  /// null answer means exactly one thing: there is no
-  /// counterpart. Without the guard, forgetting to load
-  /// would read as "no counterpart" and quietly give the
-  /// wrong answer.
+  /// Throws when the relation was not loaded.
+  /// Null means it was loaded and no related row exists.
   CategoryRow? get category {
     if (!_loadedRelations.contains('category')) {
       throw MssqlRelationNotLoadedException('dbo.Products', 'category');
@@ -229,8 +226,11 @@ class ProductRowBase {
 ///
 /// Identity, computed, rowversion and read-only columns
 /// are absent: the server owns them. A non-null column
-/// without a default is required; a nullable or defaulted
-/// column is optional, and omitting it means SQL DEFAULT.
+/// without a default is required; a defaulted column is
+/// optional, and omitting it means SQL DEFAULT. A column
+/// that is both nullable and defaulted is a [Field], so
+/// that `Field.absent()` (use the DEFAULT) and
+/// `Field.value(null)` (write NULL) stay distinguishable.
 @immutable
 class ProductRowBaseCreate {
   const ProductRowBaseCreate({
@@ -370,39 +370,31 @@ abstract final class Product {
 
   /// Which table these columns belong to.
   ///
-  /// The columns below name this rather than writing
-  /// `[dbo].[Products]` into
-  /// themselves, so that a query that aliases the table, or
-  /// one pointed at another schema, still refers to the
-  /// source it actually has.
+  /// Shared so columns can be rebound to aliases or schemas.
   static const MssqlSourceRef source = MssqlSourceRef(
     schema: 'dbo',
     table: 'Products',
   );
 
-  /// `dbo.Products.Id` — int, NOT NULL, IDENTITY, read-only.
+  /// `dbo.Products.Id` : int, NOT NULL, IDENTITY, read-only.
   static final MssqlIntColumn id = column$id(source);
 
-  /// `dbo.Products.CategoryId` — int, NOT NULL.
+  /// `dbo.Products.CategoryId` : int, NOT NULL.
   static final MssqlIntColumn categoryId = column$categoryId(source);
 
-  /// `dbo.Products.Sku` — nvarchar, NOT NULL.
+  /// `dbo.Products.Sku` : nvarchar, NOT NULL.
   static final MssqlStringColumn sku = column$sku(source);
 
-  /// `dbo.Products.Name` — nvarchar, NOT NULL.
+  /// `dbo.Products.Name` : nvarchar, NOT NULL.
   static final MssqlStringColumn name = column$name(source);
 
-  /// `dbo.Products.Price` — decimal, NOT NULL.
+  /// `dbo.Products.Price` : decimal, NOT NULL.
   static final MssqlDecimalColumn price = column$price(source);
 
-  /// `dbo.Products.Stock` — int, NOT NULL.
+  /// `dbo.Products.Stock` : int, NOT NULL.
   static final MssqlIntColumn stock = column$stock(source);
 
   /// The same columns bound to another source.
-  ///
-  /// What `at(schema:, table:)` needs: the concrete column
-  /// class is kept, so a rebound column offers the same
-  /// predicates as the generated one.
 
   static MssqlIntColumn column$id(MssqlSourceRef source) => MssqlIntColumn.of(
     source: source,
@@ -559,13 +551,9 @@ extension ProductOrderLinesInclude on MssqlRelation<ProductRow, OrderLineRow> {
 
 /// Typed SQL columns of dbo.Products.
 ///
-/// A row this is not: there is no `id` integer here, only
-/// the column that becomes `WHERE [Id] = @p`. The query
-/// callback takes this type so `o` completes to columns.
+/// Used by query callbacks; these are expressions, not row values.
 class ProductFields {
-  /// Columns of the generated table, or — with a
-  /// [MssqlSourceRef] — of the same table under another
-  /// schema or name, as `at(schema:, table:)` produces.
+  /// Uses the generated table or an explicitly rebound source.
   const ProductFields([this._source]);
 
   final MssqlSourceRef? _source;
@@ -573,7 +561,7 @@ class ProductFields {
   /// Which source these columns resolve against.
   MssqlSourceRef get source => _source ?? Product.source;
 
-  /// `dbo.Products.Id` — int, NOT NULL, IDENTITY, read-only.
+  /// `dbo.Products.Id` : int, NOT NULL, IDENTITY, read-only.
   ///
   /// `whereId` ANDs an equality on this column.
   MssqlIntColumn get id {
@@ -581,7 +569,7 @@ class ProductFields {
     return ref == null ? Product.id : Product.column$id(ref);
   }
 
-  /// `dbo.Products.CategoryId` — int, NOT NULL.
+  /// `dbo.Products.CategoryId` : int, NOT NULL.
   ///
   /// `whereCategoryId` ANDs an equality on this column.
   MssqlIntColumn get categoryId {
@@ -589,7 +577,7 @@ class ProductFields {
     return ref == null ? Product.categoryId : Product.column$categoryId(ref);
   }
 
-  /// `dbo.Products.Sku` — nvarchar, NOT NULL.
+  /// `dbo.Products.Sku` : nvarchar, NOT NULL.
   ///
   /// `whereSku` ANDs an equality on this column.
   MssqlStringColumn get sku {
@@ -597,7 +585,7 @@ class ProductFields {
     return ref == null ? Product.sku : Product.column$sku(ref);
   }
 
-  /// `dbo.Products.Name` — nvarchar, NOT NULL.
+  /// `dbo.Products.Name` : nvarchar, NOT NULL.
   ///
   /// `whereName` ANDs an equality on this column.
   MssqlStringColumn get name {
@@ -605,7 +593,7 @@ class ProductFields {
     return ref == null ? Product.name : Product.column$name(ref);
   }
 
-  /// `dbo.Products.Price` — decimal, NOT NULL.
+  /// `dbo.Products.Price` : decimal, NOT NULL.
   ///
   /// `wherePrice` ANDs an equality on this column.
   MssqlDecimalColumn get price {
@@ -613,7 +601,7 @@ class ProductFields {
     return ref == null ? Product.price : Product.column$price(ref);
   }
 
-  /// `dbo.Products.Stock` — int, NOT NULL.
+  /// `dbo.Products.Stock` : int, NOT NULL.
   ///
   /// `whereStock` ANDs an equality on this column.
   MssqlIntColumn get stock {
@@ -623,12 +611,12 @@ class ProductFields {
 
   /// Include handle for `category`.
   ///
-  /// `include((o) => [o.category])` loads this path. Typed `where`/`orderBy`/`include` hang off the generated extension on this relation type.
+  /// Loaded with `include((o) => [o.category])`.
   MssqlRelation<ProductRow, CategoryRow> get category => ProductRel.category;
 
   /// Include handle for `orderLines`.
   ///
-  /// `include((o) => [o.orderLines])` loads this path. Typed `where`/`orderBy`/`include` hang off the generated extension on this relation type.
+  /// Loaded with `include((o) => [o.orderLines])`.
   MssqlRelation<ProductRow, OrderLineRow> get orderLines =>
       ProductRel.orderLines;
 }
@@ -667,14 +655,14 @@ class ProductQuery
     List<MssqlRelation<ProductRow, Object?>> included,
   ) => ProductQuery(context, state, included);
 
-  /// `dbo.Products.Id` — int, NOT NULL, IDENTITY, read-only.
+  /// `dbo.Products.Id` : int, NOT NULL, IDENTITY, read-only.
   ///
   /// ANDs `Id = @value`. The parameter is non-null
   /// even when the column is nullable: `= NULL` never matches, so
   /// NULL uses `isNull` / `isNotNull` on the callback.
   ProductQuery whereId(int value) => rebuild(state.where_(fields.id.eq(value)));
 
-  /// `dbo.Products.CategoryId` — int, NOT NULL.
+  /// `dbo.Products.CategoryId` : int, NOT NULL.
   ///
   /// ANDs `CategoryId = @value`. The parameter is non-null
   /// even when the column is nullable: `= NULL` never matches, so
@@ -682,7 +670,7 @@ class ProductQuery
   ProductQuery whereCategoryId(int value) =>
       rebuild(state.where_(fields.categoryId.eq(value)));
 
-  /// `dbo.Products.Sku` — nvarchar, NOT NULL.
+  /// `dbo.Products.Sku` : nvarchar, NOT NULL.
   ///
   /// ANDs `Sku = @value`. The parameter is non-null
   /// even when the column is nullable: `= NULL` never matches, so
@@ -690,7 +678,7 @@ class ProductQuery
   ProductQuery whereSku(String value) =>
       rebuild(state.where_(fields.sku.eq(value)));
 
-  /// `dbo.Products.Name` — nvarchar, NOT NULL.
+  /// `dbo.Products.Name` : nvarchar, NOT NULL.
   ///
   /// ANDs `Name = @value`. The parameter is non-null
   /// even when the column is nullable: `= NULL` never matches, so
@@ -698,7 +686,7 @@ class ProductQuery
   ProductQuery whereName(String value) =>
       rebuild(state.where_(fields.name.eq(value)));
 
-  /// `dbo.Products.Price` — decimal, NOT NULL.
+  /// `dbo.Products.Price` : decimal, NOT NULL.
   ///
   /// ANDs `Price = @value`. The parameter is non-null
   /// even when the column is nullable: `= NULL` never matches, so
@@ -706,7 +694,7 @@ class ProductQuery
   ProductQuery wherePrice(MssqlDecimal value) =>
       rebuild(state.where_(fields.price.eq(value)));
 
-  /// `dbo.Products.Stock` — int, NOT NULL.
+  /// `dbo.Products.Stock` : int, NOT NULL.
   ///
   /// ANDs `Stock = @value`. The parameter is non-null
   /// even when the column is nullable: `= NULL` never matches, so

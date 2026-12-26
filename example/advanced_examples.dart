@@ -13,7 +13,6 @@ import 'package:mssql_native/mssql_native.dart';
 import 'package:mssql_orm/orm.dart';
 
 import 'db/extensions/orders_scopes.dart';
-import 'db/generated/database.g.dart';
 import 'db/generated/generated.dart';
 import 'db/recording_session.dart';
 
@@ -388,7 +387,7 @@ Future<void> example4CategoryTreeAndMonthlyTrend() async {
   final session = RecordingSession()
     ..replies.add(<Map<String, Object?>>[
       <String, Object?>{
-        'Month': DateTime.utc(2026, 1, 1),
+        'Month': MssqlDateTimeValue.fromDateTime(DateTime.utc(2026, 1, 1)),
         'Category': 'Root',
         'Revenue': MssqlDecimal.parse('10.00'),
         'Lines': 1,
@@ -411,14 +410,22 @@ Future<void> example4CategoryTreeAndMonthlyTrend() async {
 Future<void> example5WriteFlowInOneTransaction() async {
   _title('5. Writes: getOrCreate, create, grouped decrement, archive');
 
-  final session = RecordingSession(inTransaction: true)
+  final session = RecordingTransaction()
     ..replies.add(<Map<String, Object?>>[_customerRow(42)])
     ..replies.add(<Map<String, Object?>>[_orderRow(1001, customerId: 42)])
     ..replies.add(<Map<String, Object?>>[
-      _lineRow(1, orderId: 1001),
-      _lineRow(2, orderId: 1001),
+      <String, Object?>{..._lineRow(1, orderId: 1001), '__mssql_ord': 0},
+      <String, Object?>{..._lineRow(2, orderId: 1001), '__mssql_ord': 1},
+    ])
+    ..replies.add(<Map<String, Object?>>[])
+    ..replies.add(<Map<String, Object?>>[])
+    ..replies.add(<Map<String, Object?>>[
+      <String, Object?>{'n': 2},
+    ])
+    ..replies.add(<Map<String, Object?>>[])
+    ..replies.add(<Map<String, Object?>>[
+      <String, Object?>{'mssql_affected': 1},
     ]);
-  session.affected.addAll(<int>[2, 1, 1]);
 
   final db = _db(session);
   await db.transaction((tx) async {
@@ -500,7 +507,7 @@ Future<void> example5WriteFlowInOneTransaction() async {
     MssqlUpdate.table(
       'dbo.Orders',
     ).set(<String, Object?>{'Status': 'void'}).compile();
-  } on StateError catch (error) {
+  } on MssqlUnsafeWriteException catch (error) {
     print('  refused: ${error.message}');
   }
   try {
@@ -520,12 +527,10 @@ Future<void> example5WriteFlowInOneTransaction() async {
 Future<void> example5GraphInsertAlternative() async {
   _title('5b. Explicit graph insert (alternative, not combined with 5)');
 
-  final session = RecordingSession(inTransaction: true)
+  final session = RecordingTransaction()
     ..replies.add(<Map<String, Object?>>[_orderRow(2001, customerId: 42)])
-    ..replies.add(<Map<String, Object?>>[
-      _lineRow(21, orderId: 2001),
-      _lineRow(22, orderId: 2001),
-    ]);
+    ..replies.add(<Map<String, Object?>>[_lineRow(21, orderId: 2001)])
+    ..replies.add(<Map<String, Object?>>[_lineRow(22, orderId: 2001)]);
   final db = _db(session);
   await db.orders.createGraph(
     OrderRowBaseCreate(

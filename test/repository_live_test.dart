@@ -7,11 +7,14 @@ import 'support/live_server.dart';
 class CustomerRow {
   const CustomerRow({required this.id, required this.name, this.note});
 
-  factory CustomerRow.fromRow(MssqlRow row) => CustomerRow(
-    id: (row['Id']! as num).toInt(),
-    name: row['Name']! as String,
-    note: row['Note'] as String?,
-  );
+  factory CustomerRow.fromRow(MssqlRow row) {
+    row.assertOrdinalNames(const <String>['Id', 'Name', 'Note']);
+    return CustomerRow(
+      id: (row.at(0)! as num).toInt(),
+      name: row.at(1)! as String,
+      note: row.at(2) as String?,
+    );
+  }
 
   final int id;
   final String name;
@@ -50,10 +53,13 @@ final customers = MssqlTableBinding<CustomerRow>(
 class TriggeredRow {
   const TriggeredRow({required this.id, required this.name});
 
-  factory TriggeredRow.fromRow(MssqlRow row) => TriggeredRow(
-    id: (row['Id']! as num).toInt(),
-    name: row['Name']! as String,
-  );
+  factory TriggeredRow.fromRow(MssqlRow row) {
+    row.assertOrdinalNames(const <String>['Id', 'Name']);
+    return TriggeredRow(
+      id: (row.at(0)! as num).toInt(),
+      name: row.at(1)! as String,
+    );
+  }
 
   final int id;
   final String name;
@@ -332,6 +338,126 @@ void main() {
       });
       expect(await repo.count(), 1);
     }, skip: liveSkip);
+
+    group('createGraph with a caller-supplied parent key', () {
+      MssqlTableBinding<Map<String, Object?>> table(
+        String name,
+        List<MssqlBoundColumn> columns, {
+        required List<String> primaryKey,
+        String? identity,
+      }) => MssqlTableBinding<Map<String, Object?>>(
+        schema: repositorySchema,
+        table: name,
+        primaryKey: primaryKey,
+        identityColumn: identity,
+        insertStrategy: identity == null
+            ? MssqlInsertStrategy.noKeyReadback
+            : MssqlInsertStrategy.outputInserted,
+        columns: columns,
+        fromRow: (row) => <String, Object?>{
+          for (final column in columns) column.name: row[column.name],
+        },
+        toColumns: (row) => row,
+        readColumn: (row, column) => row[column],
+      );
+
+      final child = table(
+        'CompositeChild',
+        <MssqlBoundColumn>[
+          MssqlBoundColumn(name: 'Id', type: MssqlType.int32, isIdentity: true),
+          MssqlBoundColumn(name: 'TenantId', type: MssqlType.int32),
+          MssqlBoundColumn(name: 'Code', type: MssqlType.varchar),
+        ],
+        primaryKey: const <String>['Id'],
+        identity: 'Id',
+      );
+      final parent = table('CompositeParent', <MssqlBoundColumn>[
+        MssqlBoundColumn(name: 'TenantId', type: MssqlType.int32),
+        MssqlBoundColumn(name: 'Code', type: MssqlType.varchar),
+      ], primaryKey: const <String>['TenantId', 'Code']);
+      final children =
+          MssqlRelation<Map<String, Object?>, Map<String, Object?>>(
+            name: 'children',
+            kind: MssqlRelationKind.hasMany,
+            targetBinding: child,
+            localColumns: const <String>['TenantId', 'Code'],
+            foreignColumns: const <String>['TenantId', 'Code'],
+          );
+
+      MssqlWriteAssignments key(int tenant, String code) =>
+          MssqlWriteAssignments(<String, MssqlWriteValue>{
+            'TenantId': MssqlBoundValue(MssqlValue.int32(tenant)),
+            'Code': MssqlBoundValue(MssqlValue.varchar(code)),
+          });
+
+      Future<void> create(MssqlWriteAssignments childValues) =>
+          MssqlGraphWriter<Map<String, Object?>>(
+            connection,
+            binding: parent,
+            dialect: MssqlDialect.forVersion(majorVersion: 16),
+          ).createGraph(
+            MssqlGraphInsert(
+              key(7, 'A'),
+              related: <MssqlGraphRelation>[
+                MssqlGraphRelation(children, <MssqlGraphInsert<Object?>>[
+                  MssqlGraphInsert(childValues),
+                ]),
+              ],
+            ),
+          );
+
+      Future<int> stored(String name) => connection.queryScalar<int>(
+        'SELECT COUNT(*) FROM [$repositorySchema].[$name]',
+      );
+
+      setUp(() async {
+        if (!liveEnabled) return;
+        await connection.execute(
+          'DELETE FROM [$repositorySchema].[CompositeChild]; '
+          'DELETE FROM [$repositorySchema].[CompositeParent];',
+        );
+      });
+
+      test('accepts a child naming the same key', () async {
+        await create(key(7, 'A'));
+        expect(await stored('CompositeChild'), 1);
+      }, skip: liveSkip);
+
+      test('refuses a child naming another key and saves nothing', () async {
+        await expectLater(create(key(8, 'A')), throwsStateError);
+        expect(await stored('CompositeParent'), 0);
+      }, skip: liveSkip);
+    });
+
+    List<MssqlWriteAssignments> named(List<String> names) => [
+      for (final name in names)
+        MssqlWriteAssignments(<String, MssqlWriteValue>{
+          'Name': MssqlBoundValue(MssqlValue.nvarchar(name)),
+        }),
+    ];
+
+    test('createMany returns stored rows in input order', () async {
+      final result = await MssqlBulkWriter<CustomerRow>(
+        connection,
+        binding: customers,
+        dialect: MssqlDialect.forVersion(majorVersion: 16),
+      ).createMany(named(<String>['c', 'a', 'b']));
+      expect(result.rows.map((r) => r.name), <String>['c', 'a', 'b']);
+      expect(result.rows.map((r) => r.id), everyElement(greaterThan(0)));
+    }, skip: liveSkip);
+
+    test(
+      'createMany returns stored rows from a table with a trigger',
+      () async {
+        final result = await MssqlBulkWriter<TriggeredRow>(
+          connection,
+          binding: triggeredBinding(MssqlInsertStrategy.scopeIdentity),
+          dialect: MssqlDialect.forVersion(majorVersion: 16),
+        ).createMany(named(<String>['c', 'a', 'b']));
+        expect(result.rows.map((r) => r.name), <String>['c', 'a', 'b']);
+      },
+      skip: liveSkip,
+    );
 
     test('a decimal mismatch is caught before any row is read', () async {
       final mismatched = MssqlTableBinding<CustomerRow>(

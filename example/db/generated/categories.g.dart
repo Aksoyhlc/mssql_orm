@@ -1,7 +1,7 @@
 // GENERATED — do not edit. Rewritten on every run.
 //
 // Source: dbo.Categories
-// Generator: mssql_orm_dev 0.1.1
+// Generator: mssql_orm_dev 1.0.0
 // API contract: 2
 // Schema fingerprint: be97dbf61c0fd24d7100c1139af476fb9bdaf7d11058fb72adc8ea1bf524bfca
 //
@@ -80,11 +80,8 @@ class CategoryRowBase {
     return _children ?? const [];
   }
 
-  /// Throws when the relation was not loaded, so that a
-  /// null answer means exactly one thing: there is no
-  /// counterpart. Without the guard, forgetting to load
-  /// would read as "no counterpart" and quietly give the
-  /// wrong answer.
+  /// Throws when the relation was not loaded.
+  /// Null means it was loaded and no related row exists.
   CategoryRow? get parent {
     if (!_loadedRelations.contains('parent')) {
       throw MssqlRelationNotLoadedException('dbo.Categories', 'parent');
@@ -209,8 +206,11 @@ class CategoryRowBase {
 ///
 /// Identity, computed, rowversion and read-only columns
 /// are absent: the server owns them. A non-null column
-/// without a default is required; a nullable or defaulted
-/// column is optional, and omitting it means SQL DEFAULT.
+/// without a default is required; a defaulted column is
+/// optional, and omitting it means SQL DEFAULT. A column
+/// that is both nullable and defaulted is a [Field], so
+/// that `Field.absent()` (use the DEFAULT) and
+/// `Field.value(null)` (write NULL) stay distinguishable.
 @immutable
 class CategoryRowBaseCreate {
   const CategoryRowBaseCreate({this.parentId, required this.name});
@@ -299,30 +299,22 @@ abstract final class Category {
 
   /// Which table these columns belong to.
   ///
-  /// The columns below name this rather than writing
-  /// `[dbo].[Categories]` into
-  /// themselves, so that a query that aliases the table, or
-  /// one pointed at another schema, still refers to the
-  /// source it actually has.
+  /// Shared so columns can be rebound to aliases or schemas.
   static const MssqlSourceRef source = MssqlSourceRef(
     schema: 'dbo',
     table: 'Categories',
   );
 
-  /// `dbo.Categories.Id` — int, NOT NULL, IDENTITY, read-only.
+  /// `dbo.Categories.Id` : int, NOT NULL, IDENTITY, read-only.
   static final MssqlIntColumn id = column$id(source);
 
-  /// `dbo.Categories.ParentId` — int, nullable.
+  /// `dbo.Categories.ParentId` : int, nullable.
   static final MssqlIntColumn parentId = column$parentId(source);
 
-  /// `dbo.Categories.Name` — nvarchar, NOT NULL.
+  /// `dbo.Categories.Name` : nvarchar, NOT NULL.
   static final MssqlStringColumn name = column$name(source);
 
   /// The same columns bound to another source.
-  ///
-  /// What `at(schema:, table:)` needs: the concrete column
-  /// class is kept, so a rebound column offers the same
-  /// predicates as the generated one.
 
   static MssqlIntColumn column$id(MssqlSourceRef source) => MssqlIntColumn.of(
     source: source,
@@ -461,13 +453,9 @@ extension CategoryProductsInclude on MssqlRelation<CategoryRow, ProductRow> {
 
 /// Typed SQL columns of dbo.Categories.
 ///
-/// A row this is not: there is no `id` integer here, only
-/// the column that becomes `WHERE [Id] = @p`. The query
-/// callback takes this type so `o` completes to columns.
+/// Used by query callbacks; these are expressions, not row values.
 class CategoryFields {
-  /// Columns of the generated table, or — with a
-  /// [MssqlSourceRef] — of the same table under another
-  /// schema or name, as `at(schema:, table:)` produces.
+  /// Uses the generated table or an explicitly rebound source.
   const CategoryFields([this._source]);
 
   final MssqlSourceRef? _source;
@@ -475,7 +463,7 @@ class CategoryFields {
   /// Which source these columns resolve against.
   MssqlSourceRef get source => _source ?? Category.source;
 
-  /// `dbo.Categories.Id` — int, NOT NULL, IDENTITY, read-only.
+  /// `dbo.Categories.Id` : int, NOT NULL, IDENTITY, read-only.
   ///
   /// `whereId` ANDs an equality on this column.
   MssqlIntColumn get id {
@@ -483,7 +471,7 @@ class CategoryFields {
     return ref == null ? Category.id : Category.column$id(ref);
   }
 
-  /// `dbo.Categories.ParentId` — int, nullable.
+  /// `dbo.Categories.ParentId` : int, nullable.
   ///
   /// `whereParentId` ANDs an equality on this column.
   MssqlIntColumn get parentId {
@@ -491,7 +479,7 @@ class CategoryFields {
     return ref == null ? Category.parentId : Category.column$parentId(ref);
   }
 
-  /// `dbo.Categories.Name` — nvarchar, NOT NULL.
+  /// `dbo.Categories.Name` : nvarchar, NOT NULL.
   ///
   /// `whereName` ANDs an equality on this column.
   MssqlStringColumn get name {
@@ -501,17 +489,17 @@ class CategoryFields {
 
   /// Include handle for `children`.
   ///
-  /// `include((o) => [o.children])` loads this path. Typed `where`/`orderBy`/`include` hang off the generated extension on this relation type.
+  /// Loaded with `include((o) => [o.children])`.
   MssqlRelation<CategoryRow, CategoryRow> get children => CategoryRel.children;
 
   /// Include handle for `parent`.
   ///
-  /// `include((o) => [o.parent])` loads this path. Typed `where`/`orderBy`/`include` hang off the generated extension on this relation type.
+  /// Loaded with `include((o) => [o.parent])`.
   MssqlRelation<CategoryRow, CategoryRow> get parent => CategoryRel.parent;
 
   /// Include handle for `products`.
   ///
-  /// `include((o) => [o.products])` loads this path. Typed `where`/`orderBy`/`include` hang off the generated extension on this relation type.
+  /// Loaded with `include((o) => [o.products])`.
   MssqlRelation<CategoryRow, ProductRow> get products => CategoryRel.products;
 }
 
@@ -549,7 +537,7 @@ class CategoryQuery
     List<MssqlRelation<CategoryRow, Object?>> included,
   ) => CategoryQuery(context, state, included);
 
-  /// `dbo.Categories.Id` — int, NOT NULL, IDENTITY, read-only.
+  /// `dbo.Categories.Id` : int, NOT NULL, IDENTITY, read-only.
   ///
   /// ANDs `Id = @value`. The parameter is non-null
   /// even when the column is nullable: `= NULL` never matches, so
@@ -557,7 +545,7 @@ class CategoryQuery
   CategoryQuery whereId(int value) =>
       rebuild(state.where_(fields.id.eq(value)));
 
-  /// `dbo.Categories.ParentId` — int, nullable.
+  /// `dbo.Categories.ParentId` : int, nullable.
   ///
   /// ANDs `ParentId = @value`. The parameter is non-null
   /// even when the column is nullable: `= NULL` never matches, so
@@ -565,7 +553,7 @@ class CategoryQuery
   CategoryQuery whereParentId(int value) =>
       rebuild(state.where_(fields.parentId.eq(value)));
 
-  /// `dbo.Categories.Name` — nvarchar, NOT NULL.
+  /// `dbo.Categories.Name` : nvarchar, NOT NULL.
   ///
   /// ANDs `Name = @value`. The parameter is non-null
   /// even when the column is nullable: `= NULL` never matches, so
@@ -617,24 +605,13 @@ class CategoryQuery
 
   /// Rows under [root], following ParentId.
   ///
-  /// [maxDepth] counts generations below the root, which is
-  /// depth 0, and is applied inside the recursion so the
-  /// server stops expanding rather than expanding and then
-  /// filtering. [maxRecursion] is a different limit: it is
-  /// SQL Server's `OPTION (MAXRECURSION n)` guard, which
-  /// fails the query instead of returning rows.
+  /// [maxDepth] limits returned generations; [maxRecursion]
+  /// sets SQL Server's failure guard for recursive expansion.
   ///
-  /// [cycles] defaults to
-  /// [MssqlCycleHandling.error]: a row that is its own
-  /// ancestor is a data bug, and quietly walking past it
-  /// would hide it. Pass
-  /// [MssqlCycleHandling.skipVisited] to walk anyway.
+  /// [cycles] throws by default; use
+  /// [MssqlCycleHandling.skipVisited] to ignore revisits.
   ///
-  /// The result is an ordinary [CategoryQuery]: this query's
-  /// scopes, ordering, includes and paging still apply, and
-  /// the walk itself is unscoped — a soft-deleted parent
-  /// still links its children, and the page's own
-  /// soft-delete filter is what hides rows.
+  /// Query scopes apply to results, not hierarchy traversal.
   CategoryQuery descendantsOf(
     int root, {
     int? maxDepth,

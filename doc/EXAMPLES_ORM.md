@@ -74,9 +74,9 @@ class_names:
 `decimal_as_double` is refused; the choices are `exact` (default), `text`,
 `double`.
 
-Live generation is plaintext by default. If `connection.encryption` selects
-`require` or `strict`, configure trust with
-`MSSQL_TLS_CA=/path/ca.pem` or `MSSQL_TLS_SYSTEM=1`. Offline generation from
+Live generation is encrypted by default, so configure trust with
+`MSSQL_TLS_CA=/path/ca.pem` or `MSSQL_TLS_SYSTEM=1`, or set
+`connection.encrypt: off` for plaintext. Offline generation from
 the committed snapshot needs neither a password nor trust:
 
 ```bash
@@ -105,7 +105,9 @@ import 'package:myapp/db/generated/database.g.dart';
 import 'package:myapp/db/generated/generated.dart';
 
 Future<void> main() async {
-  await MssqlRuntime.instance.initialize();
+  await MssqlRuntime.instance.initialize(
+    tls: const MssqlTlsTrust.insecureNoVerification(), // local server only
+  );
 
   final db = await AppDatabase.open(const MssqlConnectionConfig(
     host: 'localhost',
@@ -740,7 +742,8 @@ final order = await db.orders.createGraph(
 ```
 
 Only the relations you name are written, in one transaction, parents before
-children (the `orderId: 0` placeholder is filled from the inserted parent).
+children (the `orderId: 0` placeholder is filled from the inserted parent). If
+you supply the parent's key yourself, a child naming a different key is refused.
 There is no change tracker, no identity map, no `save()` that walks an object
 graph, and no cascade delete. What gets written is what you passed.
 

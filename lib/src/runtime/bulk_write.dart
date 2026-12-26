@@ -483,10 +483,10 @@ class MssqlBulkWriter<TRow> {
             ),
           ]
         : <String>[
-            '[s].${MssqlSql.quoteIdentifier('__mssql_ord')}',
             ...binding.columns.map(
               (c) => 'INSERTED.${MssqlSql.quoteIdentifier(c.name)}',
             ),
+            '[s].${MssqlSql.quoteIdentifier('__mssql_ord')}',
           ];
     final merge = StringBuffer()
       ..write('MERGE ${binding.quoted} AS [t] USING (VALUES ')
@@ -516,8 +516,8 @@ class MssqlBulkWriter<TRow> {
       rows = await session.queryTypedRows(
         'DECLARE @mssql_map TABLE (${declared.join(', ')}); '
         '$merge INTO @mssql_map; '
-        'SELECT [k].${MssqlSql.quoteIdentifier('__mssql_ord')}, '
-        '$projection FROM ${binding.quoted} AS [t] '
+        'SELECT $projection, '
+        '[k].${MssqlSql.quoteIdentifier('__mssql_ord')} FROM ${binding.quoted} AS [t] '
         'INNER JOIN @mssql_map AS [k] ON $join;',
         parameters: parameters.values,
       );
@@ -528,7 +528,7 @@ class MssqlBulkWriter<TRow> {
       );
     }
     for (final row in rows) {
-      final ordinal = (row.at(0)! as num).toInt();
+      final ordinal = (row.at(row.length - 1)! as num).toInt();
       placed[batch[ordinal].index] = binding.fromRow(row);
     }
     return batch.length;

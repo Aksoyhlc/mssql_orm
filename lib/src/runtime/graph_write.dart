@@ -102,8 +102,13 @@ class MssqlGraphWriter<TRow> {
     List<MssqlGraphRelation> related,
     MssqlCycleWrite cycle,
     Set<String> writing,
-    List<_CycleFix> fixes,
-  ) async {
+    List<_CycleFix> fixes, {
+    Set<String> filled = const <String>{},
+  }) async {
+    final supplied = _suppliedKeys(values, <String>{
+      ...filled,
+      ..._filledByParents(related),
+    });
     final name = target.qualifiedName;
     writing.add(name);
     try {
@@ -140,6 +145,10 @@ class MssqlGraphWriter<TRow> {
               target,
               edge.relation,
               parent,
+              _suppliedKeys(
+                edge.nodes.single.values,
+                _filledByParents(edge.nodes.single.related),
+              ),
             );
           case MssqlRelationKind.hasOne:
           case MssqlRelationKind.hasMany:
@@ -177,6 +186,7 @@ class MssqlGraphWriter<TRow> {
             await _writeChild(
               target,
               row,
+              supplied,
               edge.relation,
               edge.nodes.single,
               cycle,
@@ -189,6 +199,7 @@ class MssqlGraphWriter<TRow> {
               await _writeChild(
                 target,
                 row,
+                supplied,
                 edge.relation,
                 node,
                 cycle,
@@ -292,6 +303,7 @@ class MssqlGraphWriter<TRow> {
   Future<void> _writeChild(
     MssqlTableBinding<Object?> parentBinding,
     Object? parent,
+    Map<String, Object?> supplied,
     MssqlRelation<Object?, Object?> relation,
     MssqlGraphInsert<Object?> node,
     MssqlCycleWrite cycle,
@@ -304,6 +316,7 @@ class MssqlGraphWriter<TRow> {
       relation,
       parentBinding,
       parent,
+      supplied,
     );
     await _writeNode(
       relation.targetBinding.erase(),
@@ -312,6 +325,9 @@ class MssqlGraphWriter<TRow> {
       cycle,
       writing,
       fixes,
+      filled: <String>{
+        for (final column in relation.foreignColumns) column.toLowerCase(),
+      },
     );
   }
 
@@ -450,6 +466,7 @@ class MssqlGraphWriter<TRow> {
     MssqlTableBinding<Object?> childBinding,
     MssqlRelation<Object?, Object?> relation,
     Object? parent,
+    Map<String, Object?> supplied,
   ) {
     final parentCols = relation.targetBinding.columnsOf(parent);
     var out = child;
@@ -463,7 +480,12 @@ class MssqlGraphWriter<TRow> {
           '${relation.foreignColumns[i]} on the belongsTo parent.',
         );
       }
-      _rejectOverwrite(out, column.name, value, relation.name);
+      _rejectConflict(
+        out,
+        column.name,
+        supplied[relation.foreignColumns[i].toLowerCase()],
+        relation.name,
+      );
       out = out.withValue(column.name, MssqlBoundValue(column.bind(value)));
     }
     return out;
@@ -475,6 +497,7 @@ class MssqlGraphWriter<TRow> {
     MssqlRelation<Object?, Object?> relation,
     MssqlTableBinding<Object?> parentBinding,
     Object? parent,
+    Map<String, Object?> supplied,
   ) {
     final parentCols = parentBinding.columnsOf(parent);
     var out = child;
@@ -488,7 +511,12 @@ class MssqlGraphWriter<TRow> {
           'on the parent.',
         );
       }
-      _rejectOverwrite(out, column.name, value, relation.name);
+      _rejectConflict(
+        out,
+        column.name,
+        supplied[relation.localColumns[i].toLowerCase()],
+        relation.name,
+      );
       out = out.withValue(column.name, MssqlBoundValue(column.bind(value)));
     }
     final morph = relation.morph;
@@ -502,20 +530,39 @@ class MssqlGraphWriter<TRow> {
     return out;
   }
 
-  void _rejectOverwrite(
+  Set<String> _filledByParents(List<MssqlGraphRelation> related) => <String>{
+    for (final edge in related)
+      if (edge.relation.kind == MssqlRelationKind.belongsTo ||
+          edge.relation.kind == MssqlRelationKind.morphTo)
+        for (final column in edge.relation.localColumns) column.toLowerCase(),
+  };
+
+  Map<String, Object?> _suppliedKeys(
+    MssqlWriteAssignments values,
+    Set<String> filled,
+  ) => <String, Object?>{
+    for (final entry in values.entries)
+      if (entry.value case MssqlBoundValue(
+        :final value,
+      ) when value.value != null && !filled.contains(entry.key.toLowerCase()))
+        entry.key.toLowerCase(): value.value,
+  };
+
+  void _rejectConflict(
     MssqlWriteAssignments values,
     String column,
-    Object? incoming,
+    Object? parentKey,
     String relation,
   ) {
     final current = values[column];
-    if (current is MssqlBoundValue &&
+    if (parentKey != null &&
+        current is MssqlBoundValue &&
         current.value.value != null &&
-        current.value.value != incoming) {
+        current.value.value != parentKey) {
       throw StateError(
-        'createGraph "$relation" would overwrite $column='
-        '${current.value.value} with $incoming. Pass a child whose '
-        'foreign key is unset.',
+        'createGraph "$relation" was given $column=${current.value.value}, '
+        'but the parent in the same graph has $parentKey. Use the same key '
+        'on both.',
       );
     }
   }

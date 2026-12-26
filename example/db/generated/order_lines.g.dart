@@ -1,7 +1,7 @@
 // GENERATED — do not edit. Rewritten on every run.
 //
 // Source: dbo.OrderLines
-// Generator: mssql_orm_dev 0.1.1
+// Generator: mssql_orm_dev 1.0.0
 // API contract: 2
 // Schema fingerprint: 59978c0771388bb6642ab43ccb54416f437d9b7675a5d98aac53be499dcbebd5
 //
@@ -73,11 +73,8 @@ class OrderLineRowBase {
   bool isTruncated(String relation) =>
       _truncatedRelations.containsKey(relation);
 
-  /// Throws when the relation was not loaded, so that a
-  /// null answer means exactly one thing: there is no
-  /// counterpart. Without the guard, forgetting to load
-  /// would read as "no counterpart" and quietly give the
-  /// wrong answer.
+  /// Throws when the relation was not loaded.
+  /// Null means it was loaded and no related row exists.
   OrderRow? get order {
     if (!_loadedRelations.contains('order')) {
       throw MssqlRelationNotLoadedException('dbo.OrderLines', 'order');
@@ -92,11 +89,8 @@ class OrderLineRowBase {
     return _order;
   }
 
-  /// Throws when the relation was not loaded, so that a
-  /// null answer means exactly one thing: there is no
-  /// counterpart. Without the guard, forgetting to load
-  /// would read as "no counterpart" and quietly give the
-  /// wrong answer.
+  /// Throws when the relation was not loaded.
+  /// Null means it was loaded and no related row exists.
   ProductRow? get product {
     if (!_loadedRelations.contains('product')) {
       throw MssqlRelationNotLoadedException('dbo.OrderLines', 'product');
@@ -241,8 +235,11 @@ class OrderLineRowBase {
 ///
 /// Identity, computed, rowversion and read-only columns
 /// are absent: the server owns them. A non-null column
-/// without a default is required; a nullable or defaulted
-/// column is optional, and omitting it means SQL DEFAULT.
+/// without a default is required; a defaulted column is
+/// optional, and omitting it means SQL DEFAULT. A column
+/// that is both nullable and defaulted is a [Field], so
+/// that `Field.absent()` (use the DEFAULT) and
+/// `Field.value(null)` (write NULL) stay distinguishable.
 @immutable
 class OrderLineRowBaseCreate {
   const OrderLineRowBaseCreate({
@@ -395,39 +392,31 @@ abstract final class OrderLine {
 
   /// Which table these columns belong to.
   ///
-  /// The columns below name this rather than writing
-  /// `[dbo].[OrderLines]` into
-  /// themselves, so that a query that aliases the table, or
-  /// one pointed at another schema, still refers to the
-  /// source it actually has.
+  /// Shared so columns can be rebound to aliases or schemas.
   static const MssqlSourceRef source = MssqlSourceRef(
     schema: 'dbo',
     table: 'OrderLines',
   );
 
-  /// `dbo.OrderLines.Id` — int, NOT NULL, IDENTITY, read-only.
+  /// `dbo.OrderLines.Id` : int, NOT NULL, IDENTITY, read-only.
   static final MssqlIntColumn id = column$id(source);
 
-  /// `dbo.OrderLines.OrderId` — int, NOT NULL.
+  /// `dbo.OrderLines.OrderId` : int, NOT NULL.
   static final MssqlIntColumn orderId = column$orderId(source);
 
-  /// `dbo.OrderLines.ProductId` — int, NOT NULL.
+  /// `dbo.OrderLines.ProductId` : int, NOT NULL.
   static final MssqlIntColumn productId = column$productId(source);
 
-  /// `dbo.OrderLines.Quantity` — int, NOT NULL.
+  /// `dbo.OrderLines.Quantity` : int, NOT NULL.
   static final MssqlIntColumn quantity = column$quantity(source);
 
-  /// `dbo.OrderLines.UnitPrice` — decimal, NOT NULL.
+  /// `dbo.OrderLines.UnitPrice` : decimal, NOT NULL.
   static final MssqlDecimalColumn unitPrice = column$unitPrice(source);
 
-  /// `dbo.OrderLines.LineTotal` — decimal, NOT NULL.
+  /// `dbo.OrderLines.LineTotal` : decimal, NOT NULL.
   static final MssqlDecimalColumn lineTotal = column$lineTotal(source);
 
   /// The same columns bound to another source.
-  ///
-  /// What `at(schema:, table:)` needs: the concrete column
-  /// class is kept, so a rebound column offers the same
-  /// predicates as the generated one.
 
   static MssqlIntColumn column$id(MssqlSourceRef source) => MssqlIntColumn.of(
     source: source,
@@ -580,13 +569,9 @@ extension OrderLineProductInclude on MssqlRelation<OrderLineRow, ProductRow> {
 
 /// Typed SQL columns of dbo.OrderLines.
 ///
-/// A row this is not: there is no `id` integer here, only
-/// the column that becomes `WHERE [Id] = @p`. The query
-/// callback takes this type so `o` completes to columns.
+/// Used by query callbacks; these are expressions, not row values.
 class OrderLineFields {
-  /// Columns of the generated table, or — with a
-  /// [MssqlSourceRef] — of the same table under another
-  /// schema or name, as `at(schema:, table:)` produces.
+  /// Uses the generated table or an explicitly rebound source.
   const OrderLineFields([this._source]);
 
   final MssqlSourceRef? _source;
@@ -594,7 +579,7 @@ class OrderLineFields {
   /// Which source these columns resolve against.
   MssqlSourceRef get source => _source ?? OrderLine.source;
 
-  /// `dbo.OrderLines.Id` — int, NOT NULL, IDENTITY, read-only.
+  /// `dbo.OrderLines.Id` : int, NOT NULL, IDENTITY, read-only.
   ///
   /// `whereId` ANDs an equality on this column.
   MssqlIntColumn get id {
@@ -602,7 +587,7 @@ class OrderLineFields {
     return ref == null ? OrderLine.id : OrderLine.column$id(ref);
   }
 
-  /// `dbo.OrderLines.OrderId` — int, NOT NULL.
+  /// `dbo.OrderLines.OrderId` : int, NOT NULL.
   ///
   /// `whereOrderId` ANDs an equality on this column.
   MssqlIntColumn get orderId {
@@ -610,7 +595,7 @@ class OrderLineFields {
     return ref == null ? OrderLine.orderId : OrderLine.column$orderId(ref);
   }
 
-  /// `dbo.OrderLines.ProductId` — int, NOT NULL.
+  /// `dbo.OrderLines.ProductId` : int, NOT NULL.
   ///
   /// `whereProductId` ANDs an equality on this column.
   MssqlIntColumn get productId {
@@ -618,7 +603,7 @@ class OrderLineFields {
     return ref == null ? OrderLine.productId : OrderLine.column$productId(ref);
   }
 
-  /// `dbo.OrderLines.Quantity` — int, NOT NULL.
+  /// `dbo.OrderLines.Quantity` : int, NOT NULL.
   ///
   /// `whereQuantity` ANDs an equality on this column.
   MssqlIntColumn get quantity {
@@ -626,7 +611,7 @@ class OrderLineFields {
     return ref == null ? OrderLine.quantity : OrderLine.column$quantity(ref);
   }
 
-  /// `dbo.OrderLines.UnitPrice` — decimal, NOT NULL.
+  /// `dbo.OrderLines.UnitPrice` : decimal, NOT NULL.
   ///
   /// `whereUnitPrice` ANDs an equality on this column.
   MssqlDecimalColumn get unitPrice {
@@ -634,7 +619,7 @@ class OrderLineFields {
     return ref == null ? OrderLine.unitPrice : OrderLine.column$unitPrice(ref);
   }
 
-  /// `dbo.OrderLines.LineTotal` — decimal, NOT NULL.
+  /// `dbo.OrderLines.LineTotal` : decimal, NOT NULL.
   ///
   /// `whereLineTotal` ANDs an equality on this column.
   MssqlDecimalColumn get lineTotal {
@@ -644,12 +629,12 @@ class OrderLineFields {
 
   /// Include handle for `order`.
   ///
-  /// `include((o) => [o.order])` loads this path. Typed `where`/`orderBy`/`include` hang off the generated extension on this relation type.
+  /// Loaded with `include((o) => [o.order])`.
   MssqlRelation<OrderLineRow, OrderRow> get order => OrderLineRel.order;
 
   /// Include handle for `product`.
   ///
-  /// `include((o) => [o.product])` loads this path. Typed `where`/`orderBy`/`include` hang off the generated extension on this relation type.
+  /// Loaded with `include((o) => [o.product])`.
   MssqlRelation<OrderLineRow, ProductRow> get product => OrderLineRel.product;
 }
 
@@ -687,7 +672,7 @@ class OrderLineQuery
     List<MssqlRelation<OrderLineRow, Object?>> included,
   ) => OrderLineQuery(context, state, included);
 
-  /// `dbo.OrderLines.Id` — int, NOT NULL, IDENTITY, read-only.
+  /// `dbo.OrderLines.Id` : int, NOT NULL, IDENTITY, read-only.
   ///
   /// ANDs `Id = @value`. The parameter is non-null
   /// even when the column is nullable: `= NULL` never matches, so
@@ -695,7 +680,7 @@ class OrderLineQuery
   OrderLineQuery whereId(int value) =>
       rebuild(state.where_(fields.id.eq(value)));
 
-  /// `dbo.OrderLines.OrderId` — int, NOT NULL.
+  /// `dbo.OrderLines.OrderId` : int, NOT NULL.
   ///
   /// ANDs `OrderId = @value`. The parameter is non-null
   /// even when the column is nullable: `= NULL` never matches, so
@@ -703,7 +688,7 @@ class OrderLineQuery
   OrderLineQuery whereOrderId(int value) =>
       rebuild(state.where_(fields.orderId.eq(value)));
 
-  /// `dbo.OrderLines.ProductId` — int, NOT NULL.
+  /// `dbo.OrderLines.ProductId` : int, NOT NULL.
   ///
   /// ANDs `ProductId = @value`. The parameter is non-null
   /// even when the column is nullable: `= NULL` never matches, so
@@ -711,7 +696,7 @@ class OrderLineQuery
   OrderLineQuery whereProductId(int value) =>
       rebuild(state.where_(fields.productId.eq(value)));
 
-  /// `dbo.OrderLines.Quantity` — int, NOT NULL.
+  /// `dbo.OrderLines.Quantity` : int, NOT NULL.
   ///
   /// ANDs `Quantity = @value`. The parameter is non-null
   /// even when the column is nullable: `= NULL` never matches, so
@@ -719,7 +704,7 @@ class OrderLineQuery
   OrderLineQuery whereQuantity(int value) =>
       rebuild(state.where_(fields.quantity.eq(value)));
 
-  /// `dbo.OrderLines.UnitPrice` — decimal, NOT NULL.
+  /// `dbo.OrderLines.UnitPrice` : decimal, NOT NULL.
   ///
   /// ANDs `UnitPrice = @value`. The parameter is non-null
   /// even when the column is nullable: `= NULL` never matches, so
@@ -727,7 +712,7 @@ class OrderLineQuery
   OrderLineQuery whereUnitPrice(MssqlDecimal value) =>
       rebuild(state.where_(fields.unitPrice.eq(value)));
 
-  /// `dbo.OrderLines.LineTotal` — decimal, NOT NULL.
+  /// `dbo.OrderLines.LineTotal` : decimal, NOT NULL.
   ///
   /// ANDs `LineTotal = @value`. The parameter is non-null
   /// even when the column is nullable: `= NULL` never matches, so

@@ -1,7 +1,7 @@
 // GENERATED — do not edit. Rewritten on every run.
 //
 // Source: dbo.Orders
-// Generator: mssql_orm_dev 0.1.1
+// Generator: mssql_orm_dev 1.0.0
 // API contract: 2
 // Schema fingerprint: f35f869b6dac9c73712f57a415d6bc1f70c073ad42034675251f211a36b3983a
 //
@@ -84,11 +84,8 @@ class OrderRowBase {
   bool isTruncated(String relation) =>
       _truncatedRelations.containsKey(relation);
 
-  /// Throws when the relation was not loaded, so that a
-  /// null answer means exactly one thing: there is no
-  /// counterpart. Without the guard, forgetting to load
-  /// would read as "no counterpart" and quietly give the
-  /// wrong answer.
+  /// Throws when the relation was not loaded.
+  /// Null means it was loaded and no related row exists.
   CustomerRow? get customer {
     if (!_loadedRelations.contains('customer')) {
       throw MssqlRelationNotLoadedException('dbo.Orders', 'customer');
@@ -276,8 +273,11 @@ class OrderRowBase {
 ///
 /// Identity, computed, rowversion and read-only columns
 /// are absent: the server owns them. A non-null column
-/// without a default is required; a nullable or defaulted
-/// column is optional, and omitting it means SQL DEFAULT.
+/// without a default is required; a defaulted column is
+/// optional, and omitting it means SQL DEFAULT. A column
+/// that is both nullable and defaulted is a [Field], so
+/// that `Field.absent()` (use the DEFAULT) and
+/// `Field.value(null)` (write NULL) stay distinguishable.
 @immutable
 class OrderRowBaseCreate {
   const OrderRowBaseCreate({
@@ -506,48 +506,40 @@ abstract final class Order {
 
   /// Which table these columns belong to.
   ///
-  /// The columns below name this rather than writing
-  /// `[dbo].[Orders]` into
-  /// themselves, so that a query that aliases the table, or
-  /// one pointed at another schema, still refers to the
-  /// source it actually has.
+  /// Shared so columns can be rebound to aliases or schemas.
   static const MssqlSourceRef source = MssqlSourceRef(
     schema: 'dbo',
     table: 'Orders',
   );
 
-  /// `dbo.Orders.Id` — int, NOT NULL, IDENTITY, read-only.
+  /// `dbo.Orders.Id` : int, NOT NULL, IDENTITY, read-only.
   static final MssqlIntColumn id = column$id(source);
 
-  /// `dbo.Orders.CustomerId` — int, NOT NULL.
+  /// `dbo.Orders.CustomerId` : int, NOT NULL.
   static final MssqlIntColumn customerId = column$customerId(source);
 
-  /// `dbo.Orders.Code` — nvarchar, NOT NULL.
+  /// `dbo.Orders.Code` : nvarchar, NOT NULL.
   static final MssqlStringColumn code = column$code(source);
 
-  /// `dbo.Orders.Status` — nvarchar, NOT NULL.
+  /// `dbo.Orders.Status` : nvarchar, NOT NULL.
   static final MssqlStringColumn status = column$status(source);
 
-  /// `dbo.Orders.Total` — decimal, NOT NULL.
+  /// `dbo.Orders.Total` : decimal, NOT NULL.
   static final MssqlDecimalColumn total = column$total(source);
 
-  /// `dbo.Orders.PlacedAt` — datetime2, NOT NULL.
+  /// `dbo.Orders.PlacedAt` : datetime2, NOT NULL.
   static final MssqlDateTimeValueColumn placedAt = column$placedAt(source);
 
-  /// `dbo.Orders.CreatedAt` — datetime2, NOT NULL, has a default.
+  /// `dbo.Orders.CreatedAt` : datetime2, NOT NULL, has a default.
   static final MssqlDateTimeValueColumn createdAt = column$createdAt(source);
 
-  /// `dbo.Orders.UpdatedAt` — datetime2, nullable.
+  /// `dbo.Orders.UpdatedAt` : datetime2, nullable.
   static final MssqlDateTimeValueColumn updatedAt = column$updatedAt(source);
 
-  /// `dbo.Orders.DeletedAt` — datetime2, nullable.
+  /// `dbo.Orders.DeletedAt` : datetime2, nullable.
   static final MssqlDateTimeValueColumn deletedAt = column$deletedAt(source);
 
   /// The same columns bound to another source.
-  ///
-  /// What `at(schema:, table:)` needs: the concrete column
-  /// class is kept, so a rebound column offers the same
-  /// predicates as the generated one.
 
   static MssqlIntColumn column$id(MssqlSourceRef source) => MssqlIntColumn.of(
     source: source,
@@ -749,13 +741,9 @@ extension OrderLinesInclude on MssqlRelation<OrderRow, OrderLineRow> {
 
 /// Typed SQL columns of dbo.Orders.
 ///
-/// A row this is not: there is no `id` integer here, only
-/// the column that becomes `WHERE [Id] = @p`. The query
-/// callback takes this type so `o` completes to columns.
+/// Used by query callbacks; these are expressions, not row values.
 class OrderFields {
-  /// Columns of the generated table, or — with a
-  /// [MssqlSourceRef] — of the same table under another
-  /// schema or name, as `at(schema:, table:)` produces.
+  /// Uses the generated table or an explicitly rebound source.
   const OrderFields([this._source]);
 
   final MssqlSourceRef? _source;
@@ -763,7 +751,7 @@ class OrderFields {
   /// Which source these columns resolve against.
   MssqlSourceRef get source => _source ?? Order.source;
 
-  /// `dbo.Orders.Id` — int, NOT NULL, IDENTITY, read-only.
+  /// `dbo.Orders.Id` : int, NOT NULL, IDENTITY, read-only.
   ///
   /// `whereId` ANDs an equality on this column.
   MssqlIntColumn get id {
@@ -771,7 +759,7 @@ class OrderFields {
     return ref == null ? Order.id : Order.column$id(ref);
   }
 
-  /// `dbo.Orders.CustomerId` — int, NOT NULL.
+  /// `dbo.Orders.CustomerId` : int, NOT NULL.
   ///
   /// `whereCustomerId` ANDs an equality on this column.
   MssqlIntColumn get customerId {
@@ -779,7 +767,7 @@ class OrderFields {
     return ref == null ? Order.customerId : Order.column$customerId(ref);
   }
 
-  /// `dbo.Orders.Code` — nvarchar, NOT NULL.
+  /// `dbo.Orders.Code` : nvarchar, NOT NULL.
   ///
   /// `whereCode` ANDs an equality on this column.
   MssqlStringColumn get code {
@@ -787,7 +775,7 @@ class OrderFields {
     return ref == null ? Order.code : Order.column$code(ref);
   }
 
-  /// `dbo.Orders.Status` — nvarchar, NOT NULL.
+  /// `dbo.Orders.Status` : nvarchar, NOT NULL.
   ///
   /// `whereStatus` ANDs an equality on this column.
   MssqlStringColumn get status {
@@ -795,7 +783,7 @@ class OrderFields {
     return ref == null ? Order.status : Order.column$status(ref);
   }
 
-  /// `dbo.Orders.Total` — decimal, NOT NULL.
+  /// `dbo.Orders.Total` : decimal, NOT NULL.
   ///
   /// `whereTotal` ANDs an equality on this column.
   MssqlDecimalColumn get total {
@@ -803,7 +791,7 @@ class OrderFields {
     return ref == null ? Order.total : Order.column$total(ref);
   }
 
-  /// `dbo.Orders.PlacedAt` — datetime2, NOT NULL.
+  /// `dbo.Orders.PlacedAt` : datetime2, NOT NULL.
   ///
   /// `wherePlacedAt` ANDs an equality on this column.
   MssqlDateTimeValueColumn get placedAt {
@@ -811,7 +799,7 @@ class OrderFields {
     return ref == null ? Order.placedAt : Order.column$placedAt(ref);
   }
 
-  /// `dbo.Orders.CreatedAt` — datetime2, NOT NULL, has a default.
+  /// `dbo.Orders.CreatedAt` : datetime2, NOT NULL, has a default.
   ///
   /// `whereCreatedAt` ANDs an equality on this column.
   MssqlDateTimeValueColumn get createdAt {
@@ -819,7 +807,7 @@ class OrderFields {
     return ref == null ? Order.createdAt : Order.column$createdAt(ref);
   }
 
-  /// `dbo.Orders.UpdatedAt` — datetime2, nullable.
+  /// `dbo.Orders.UpdatedAt` : datetime2, nullable.
   ///
   /// `whereUpdatedAt` ANDs an equality on this column.
   MssqlDateTimeValueColumn get updatedAt {
@@ -827,7 +815,7 @@ class OrderFields {
     return ref == null ? Order.updatedAt : Order.column$updatedAt(ref);
   }
 
-  /// `dbo.Orders.DeletedAt` — datetime2, nullable.
+  /// `dbo.Orders.DeletedAt` : datetime2, nullable.
   ///
   /// `whereDeletedAt` ANDs an equality on this column.
   MssqlDateTimeValueColumn get deletedAt {
@@ -837,12 +825,12 @@ class OrderFields {
 
   /// Include handle for `customer`.
   ///
-  /// `include((o) => [o.customer])` loads this path. Typed `where`/`orderBy`/`include` hang off the generated extension on this relation type.
+  /// Loaded with `include((o) => [o.customer])`.
   MssqlRelation<OrderRow, CustomerRow> get customer => OrderRel.customer;
 
   /// Include handle for `lines`.
   ///
-  /// `include((o) => [o.lines])` loads this path. Typed `where`/`orderBy`/`include` hang off the generated extension on this relation type.
+  /// Loaded with `include((o) => [o.lines])`.
   MssqlRelation<OrderRow, OrderLineRow> get lines => OrderRel.lines;
 }
 
@@ -879,14 +867,14 @@ class OrderQuery extends MssqlEntityQuery<OrderRow, OrderFields, OrderQuery> {
     List<MssqlRelation<OrderRow, Object?>> included,
   ) => OrderQuery(context, state, included);
 
-  /// `dbo.Orders.Id` — int, NOT NULL, IDENTITY, read-only.
+  /// `dbo.Orders.Id` : int, NOT NULL, IDENTITY, read-only.
   ///
   /// ANDs `Id = @value`. The parameter is non-null
   /// even when the column is nullable: `= NULL` never matches, so
   /// NULL uses `isNull` / `isNotNull` on the callback.
   OrderQuery whereId(int value) => rebuild(state.where_(fields.id.eq(value)));
 
-  /// `dbo.Orders.CustomerId` — int, NOT NULL.
+  /// `dbo.Orders.CustomerId` : int, NOT NULL.
   ///
   /// ANDs `CustomerId = @value`. The parameter is non-null
   /// even when the column is nullable: `= NULL` never matches, so
@@ -894,7 +882,7 @@ class OrderQuery extends MssqlEntityQuery<OrderRow, OrderFields, OrderQuery> {
   OrderQuery whereCustomerId(int value) =>
       rebuild(state.where_(fields.customerId.eq(value)));
 
-  /// `dbo.Orders.Code` — nvarchar, NOT NULL.
+  /// `dbo.Orders.Code` : nvarchar, NOT NULL.
   ///
   /// ANDs `Code = @value`. The parameter is non-null
   /// even when the column is nullable: `= NULL` never matches, so
@@ -902,7 +890,7 @@ class OrderQuery extends MssqlEntityQuery<OrderRow, OrderFields, OrderQuery> {
   OrderQuery whereCode(String value) =>
       rebuild(state.where_(fields.code.eq(value)));
 
-  /// `dbo.Orders.Status` — nvarchar, NOT NULL.
+  /// `dbo.Orders.Status` : nvarchar, NOT NULL.
   ///
   /// ANDs `Status = @value`. The parameter is non-null
   /// even when the column is nullable: `= NULL` never matches, so
@@ -910,7 +898,7 @@ class OrderQuery extends MssqlEntityQuery<OrderRow, OrderFields, OrderQuery> {
   OrderQuery whereStatus(String value) =>
       rebuild(state.where_(fields.status.eq(value)));
 
-  /// `dbo.Orders.Total` — decimal, NOT NULL.
+  /// `dbo.Orders.Total` : decimal, NOT NULL.
   ///
   /// ANDs `Total = @value`. The parameter is non-null
   /// even when the column is nullable: `= NULL` never matches, so
@@ -918,7 +906,7 @@ class OrderQuery extends MssqlEntityQuery<OrderRow, OrderFields, OrderQuery> {
   OrderQuery whereTotal(MssqlDecimal value) =>
       rebuild(state.where_(fields.total.eq(value)));
 
-  /// `dbo.Orders.PlacedAt` — datetime2, NOT NULL.
+  /// `dbo.Orders.PlacedAt` : datetime2, NOT NULL.
   ///
   /// ANDs `PlacedAt = @value`. The parameter is non-null
   /// even when the column is nullable: `= NULL` never matches, so
@@ -926,7 +914,7 @@ class OrderQuery extends MssqlEntityQuery<OrderRow, OrderFields, OrderQuery> {
   OrderQuery wherePlacedAt(MssqlDateTimeValue value) =>
       rebuild(state.where_(fields.placedAt.eq(value)));
 
-  /// `dbo.Orders.CreatedAt` — datetime2, NOT NULL, has a default.
+  /// `dbo.Orders.CreatedAt` : datetime2, NOT NULL, has a default.
   ///
   /// ANDs `CreatedAt = @value`. The parameter is non-null
   /// even when the column is nullable: `= NULL` never matches, so
@@ -934,7 +922,7 @@ class OrderQuery extends MssqlEntityQuery<OrderRow, OrderFields, OrderQuery> {
   OrderQuery whereCreatedAt(MssqlDateTimeValue value) =>
       rebuild(state.where_(fields.createdAt.eq(value)));
 
-  /// `dbo.Orders.UpdatedAt` — datetime2, nullable.
+  /// `dbo.Orders.UpdatedAt` : datetime2, nullable.
   ///
   /// ANDs `UpdatedAt = @value`. The parameter is non-null
   /// even when the column is nullable: `= NULL` never matches, so
@@ -942,7 +930,7 @@ class OrderQuery extends MssqlEntityQuery<OrderRow, OrderFields, OrderQuery> {
   OrderQuery whereUpdatedAt(MssqlDateTimeValue value) =>
       rebuild(state.where_(fields.updatedAt.eq(value)));
 
-  /// `dbo.Orders.DeletedAt` — datetime2, nullable.
+  /// `dbo.Orders.DeletedAt` : datetime2, nullable.
   ///
   /// ANDs `DeletedAt = @value`. The parameter is non-null
   /// even when the column is nullable: `= NULL` never matches, so

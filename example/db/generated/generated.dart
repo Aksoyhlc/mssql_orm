@@ -1,6 +1,6 @@
 // GENERATED — do not edit. Rewritten on every run.
 //
-// Generator: mssql_orm_dev 0.1.1
+// Generator: mssql_orm_dev 1.0.0
 // API contract: 2
 //
 // One import for every table: the models, each of which
@@ -11,3 +11,7 @@ export '../models/customers.dart';
 export '../models/order_lines.dart';
 export '../models/orders.dart';
 export '../models/products.dart';
+
+// The database class and the custom-query mixins it uses.
+export 'database.g.dart';
+export 'queries.g.dart';

@@ -10,19 +10,17 @@ library;
 import 'package:mssql_native/mssql_native.dart';
 
 class RecordingSession with MssqlSession {
-  RecordingSession({
-    this.inTransaction = false,
-    MssqlDecimalMode decimalMode = MssqlDecimalMode.exact,
-  }) : config = MssqlConnectionConfig(
-         host: 'example',
-         database: 'example',
-         username: 'example',
-         password: '',
-         decimalMode: decimalMode,
-       );
+  RecordingSession({MssqlDecimalMode decimalMode = MssqlDecimalMode.exact})
+    : config = MssqlConnectionConfig(
+        host: 'example',
+        database: 'example',
+        username: 'example',
+        password: '',
+        decimalMode: decimalMode,
+      );
 
   @override
-  final bool inTransaction;
+  bool get inTransaction => false;
 
   @override
   final MssqlConnectionConfig config;
@@ -109,6 +107,23 @@ class RecordingSession with MssqlSession {
 
   @override
   Future<void> ping({MssqlCancellationToken? cancellationToken}) async {}
+}
+
+class RecordingTransaction extends RecordingSession
+    implements MssqlTransaction {
+  @override
+  bool get inTransaction => true;
+
+  @override
+  Future<T> savepoint<T>(Future<T> Function() callback) {
+    statements.add('SAVE TRANSACTION [example];');
+    return callback();
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnsupportedError(
+    'The examples do not use ${invocation.memberName}.',
+  );
 }
 
 bool _isDialectProbe(String sql) =>

@@ -75,10 +75,10 @@ Dart 3.10 or newer. Three packages, of which two reach a production build:
 
 ```yaml
 dependencies:
-  mssql_native: ^0.1.1
-  mssql_orm: ^0.1.1
+  mssql_native: ^1.0.0
+  mssql_orm: ^1.0.0
 dev_dependencies:
-  mssql_orm_dev: ^0.1.1     # only if you want the generated ORM
+  mssql_orm_dev: ^1.0.0     # only if you want the generated ORM
 ```
 
 Nothing else is installed. There is no ODBC driver, no SQL Server client and
@@ -98,6 +98,8 @@ pool, or a transaction. The query builder takes one directly:
 ```dart
 import 'package:mssql_native/mssql_native.dart';
 import 'package:mssql_orm/query.dart';
+
+await MssqlRuntime.instance.initialize(tls: const MssqlTlsTrust.system());
 
 final connection = await MssqlConnection.connect(
   host: 'sql.example.com',
@@ -124,11 +126,10 @@ A pooled database takes a lease per statement and holds one lease for the
 whole of a `transaction` callback, which is why it keeps the pool rather than
 only the pool's session.
 
-The driver loads its native libraries on the first connection, so
-`MssqlRuntime.instance.initialize()` is optional in a Dart program. In a
+Connections are encrypted by default, so certificate trust has to be configured
+with `MssqlRuntime.instance.initialize(tls: ...)` before the first one. In a
 Flutter application call it in `main()` before `runApp`, so no widget can
-reach an uninitialized runtime. Encryption and certificate trust are the
-driver's to configure; see its
+reach an uninitialized runtime. See the driver's
 [TLS guide](https://github.com/Aksoyhlc/mssql_native/blob/main/doc/TLS.md).
 
 One setting has to agree on both sides: `decimal_mode` in the generator
@@ -241,6 +242,7 @@ column is never turned into a tenant scope by itself.
 
 ```bash
 export MSSQL_CONNECTION_STRING='Server=localhost;Database=app;User Id=sa;Password=…'
+export MSSQL_TLS_CA=/path/ca.pem   # or MSSQL_TLS_INSECURE=1 for a local server
 dart run mssql_orm_dev:doctor
 ```
 
@@ -248,8 +250,8 @@ dart run mssql_orm_dev:doctor
 output directories and the generated API contract version, with what to do
 about anything that failed. `doctor --connect` also opens the database.
 
-Generation connects in plaintext unless `connection.encrypt` asks for
-`request`, `require` or `strict`. Because FreeTDS decides certificate trust
+Generation connects encrypted unless `connection.encrypt` says `off` or
+`request`. Because FreeTDS decides certificate trust
 once per process, the generator reads `MSSQL_TLS_CA`, `MSSQL_TLS_SYSTEM=1` or
 `MSSQL_TLS_INSECURE=1` for its own connection rather than a key in the file.
 
@@ -521,7 +523,10 @@ await db.orders.createGraph(orderInput, lines: lineInputs);
 
 `createMany` uses one multi-row statement unless a strategy asks for bulk
 copy. `createGraph` inserts a parent and its children in one transaction, and
-does not imply cascade delete.
+does not imply cascade delete. A foreign key that points at a parent whose key
+the server generates is filled in, so the value given for it is a placeholder.
+When you supply the parent's key yourself, a child naming a different one is
+refused.
 
 ## Transactions
 
