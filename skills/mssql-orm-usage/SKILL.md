@@ -43,7 +43,15 @@ Future<List<Map<String, Object?>>> loadOpenOrders(MssqlSession session) async {
 
 Always execute both `MssqlStatement.sql` and
 `MssqlStatement.parameters`. Compilation allocates bound values; using only the
-SQL text loses them.
+SQL text loses them. Import `package:mssql_orm/orm.dart` instead to run a query
+in one step with `get(session)` or `first(session)`; `query.dart` does not
+export those methods.
+
+The driver encrypts connections by default. Call
+`MssqlRuntime.instance.initialize(tls: ...)` once before the first connection:
+`MssqlTlsTrust.insecureNoVerification()` when no certificate is installed on
+the server and the network is trusted, otherwise
+`MssqlTlsTrust(certificateAuthorityFile: ...)`.
 
 ## Generated ORM pattern
 

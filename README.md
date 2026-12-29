@@ -106,9 +106,10 @@ import 'package:mssql_native/mssql_native.dart';
 import 'package:mssql_orm/orm.dart';
 
 await MssqlRuntime.instance.initialize(
-  tls: const MssqlTlsTrust(certificateAuthorityFile: 'sql-ca.pem'),
-  // Encrypt without checking the certificate:
-  // tls: const MssqlTlsTrust.insecureNoVerification(),
+  // No certificate installed on the server: encrypt, but do not verify it.
+  tls: const MssqlTlsTrust.insecureNoVerification(),
+  // Certificate installed on the server: verify it.
+  // tls: const MssqlTlsTrust(certificateAuthorityFile: 'sql-ca.pem'),
 );
 
 final connection = await MssqlConnection.connect(
@@ -138,11 +139,12 @@ A pooled database takes a lease per statement and holds one lease for the
 whole of a `transaction` callback, which is why it keeps the pool rather than
 only the pool's session.
 
-Connections are encrypted by default, and `sql-ca.pem` is the certificate the
-server is checked against. Call `initialize` once, before the first connection;
-in a Flutter application, in `main()` before `runApp`. The driver's README
-covers [the other choices](https://github.com/Aksoyhlc/mssql_native#encryption-and-certificate-trust)
-and [loading the certificate in Flutter](https://github.com/Aksoyhlc/mssql_native#certificates-in-a-flutter-application).
+Connections are encrypted by default. The example needs no certificate installed
+on the server and suits a network you trust. Over the internet, install one and
+[verify it](https://github.com/Aksoyhlc/mssql_native#encryption-and-certificate-trust).
+
+Call `initialize` once, before the first connection; in a Flutter application,
+in `main()` before `runApp`.
 
 One setting has to agree on both sides: `decimal_mode` in the generator
 configuration and `decimalMode` on `MssqlConnectionConfig`. Generated code
